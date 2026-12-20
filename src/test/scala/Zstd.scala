@@ -1597,4 +1597,21 @@ class ZstdSpec extends AnyFlatSpec with ScalaCheckPropertyChecks {
       }
     }.get
   }
+
+  "ZstdInputStream" should "reject a negative read length instead of looping" in {
+    val compressed = Zstd.compress("hello zstd".getBytes)
+    val zis = new ZstdInputStreamNoFinalizer(new java.io.ByteArrayInputStream(compressed))
+    intercept[IndexOutOfBoundsException] {
+      zis.read(new Array[Byte](16), 0, -1)
+    }
+    intercept[IndexOutOfBoundsException] {
+      zis.read(new Array[Byte](16), 0, Int.MinValue)
+    }
+    zis.close()
+    val wrapped = new ZstdInputStream(new java.io.ByteArrayInputStream(compressed))
+    intercept[IndexOutOfBoundsException] {
+      wrapped.read(new Array[Byte](16), 0, -1)
+    }
+    wrapped.close()
+  }
 }
